@@ -34,3 +34,6 @@ pino-pretty.log
 
 # Testing
 client-test/
+
+# Server secrets for the Docker deploy
+deploy/*.env

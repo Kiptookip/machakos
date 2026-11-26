@@ -1,38 +1,22 @@
 #!/usr/bin/env bash
-# Deploys the current master branch to this server: pulls latest code
-# (preserving the untracked .env files), installs deps, runs pending Prisma
-# migrations, rebuilds both apps, and reloads the running services.
-#
-# Invoked by .github/workflows/deploy.yml over SSH on every push to master.
-# Safe to run by hand too - just `bash scripts/deploy.sh` from anywhere.
+# Pulls the images GitHub Actions just built and restarts the Machakos stack.
+# Run by .github/workflows/deploy.yml over SSH after the code is fetched; safe to run
+# by hand too: `IMAGE_TAG=latest bash scripts/deploy.sh` (needs `docker login ghcr.io`).
+# Touches only the `machakos` Compose project - the other apps on this server are untouched.
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$REPO_ROOT"
+cd "$(dirname "${BASH_SOURCE[0]}")/../deploy"
+export IMAGE_TAG="${IMAGE_TAG:-latest}"
 
-# ── Pull latest, preserving the gitignored .env files ───────────────────────
-cp backend/.env /tmp/nms-eoc-backend.env.bak
-test -f frontend/.env && cp frontend/.env /tmp/nms-eoc-frontend.env.bak
+for f in db.env api.env; do
+  [[ -f $f ]] || { echo "Missing deploy/$f - create it on the server first (see deploy/*.env.example)"; exit 1; }
+done
 
-git fetch origin
-git reset --hard origin/master
+docker compose pull api web
+docker compose up -d --remove-orphans   # api runs `prisma migrate deploy` on start
+docker compose ps
 
-cp /tmp/nms-eoc-backend.env.bak backend/.env
-test -f /tmp/nms-eoc-frontend.env.bak && cp /tmp/nms-eoc-frontend.env.bak frontend/.env
-
-# ── Backend ──────────────────────────────────────────────────────────────
-cd "$REPO_ROOT/backend"
-npm ci
-npx prisma migrate deploy
-npm run build
-pm2 reload nms-backend --update-env
-
-# ── Frontend ─────────────────────────────────────────────────────────────
-cd "$REPO_ROOT/frontend"
-npm ci
-npm run build
-
-# ── Web server ───────────────────────────────────────────────────────────
-sudo systemctl reload nginx
-
-pm2 status nms-backend
+# Keep the 3 newest images of each app so a rollback is one command, drop the rest.
+for app in api web; do
+  docker images "ghcr.io/kiptookip/machakos-$app" --format '{{.ID}}' | awk '!seen[$0]++' | tail -n +4 | xargs -r docker rmi 2>/dev/null || true
+done

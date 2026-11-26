@@ -1,0 +1,58 @@
+# Machakos NMS-EOC on kiptoosvr: Postgres, Valkey (Redis), the API and the web app,
+# in one Compose project. Images are built by GitHub Actions and pulled from GHCR.
+# Secrets live in ./db.env and ./api.env on the server (gitignored, never committed).
+# Only the web container is published, and only on the Docker bridge; the shared Caddy
+# (crm-caddy-1) proxies the public domain to it, see deploy/machakos.caddy.
+name: machakos
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    env_file: ./db.env
+    mem_limit: 384m
+    cpus: 0.75
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: valkey/valkey:8.1-alpine
+    restart: unless-stopped
+    command: ['valkey-server', '--save', '', '--appendonly', 'no', '--maxmemory', '64mb', '--maxmemory-policy', 'allkeys-lru']
+    mem_limit: 96m
+
+  api:
+    image: ghcr.io/kiptookip/machakos-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: ./api.env
+    environment:
+      PORT: '3000'
+      HOST: 0.0.0.0
+      NODE_ENV: production
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    mem_limit: 512m
+    cpus: 1.0
+    volumes:
+      - uploads:/app/uploads
+
+  web:
+    image: ghcr.io/kiptookip/machakos-web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '172.17.0.1:8591:80'
+    mem_limit: 64m
+
+volumes:
+  pgdata:
+  uploads:
