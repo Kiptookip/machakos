@@ -8,6 +8,7 @@ import {
   type BlockRef, type F, type MetricRef, type Reg,
 } from './core';
 import { WEEKDAYS } from './registers';
+import { BRAND as APP_BRAND } from '@/lib/brand';
 
 export const S = {
   contents: 'Contents',
@@ -991,7 +992,7 @@ export function contents(ws: Worksheet, d: SystemReport, counts: Record<string, 
     ['Formulas', 'Analysis figures are live formulas over the record sheets. Rows added below a record sheet\'s current range are not picked up.'],
     ['Pie charts', 'Images captured at export time; they do not update when the data changes.'],
     ['Limits', 'Calls, check-ins, stock checkouts and the audit trail include the latest 5,000 rows each.'],
-    ['Source', `Machakos County EOC system database, snapshot ${new Date(d.generatedAt).toLocaleString('en-GB', { timeZone: 'Africa/Nairobi' })}.`],
+    ['Source', `${APP_BRAND.product} system database, snapshot ${new Date(d.generatedAt).toLocaleString('en-GB', { timeZone: 'Africa/Nairobi' })}.`],
   ];
   notes.forEach(([k, v], i) => {
     ws.getCell(r, 1).value = k;

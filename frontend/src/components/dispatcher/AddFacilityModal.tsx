@@ -6,6 +6,7 @@ import Map from '@/components/shared/Map';
 import AppLoader from '@/components/shared/AppLoader';
 import { usePlacesAutocomplete } from '@/hooks/usePlacesAutocomplete';
 import { Facility } from '@/types/api';
+import { SERVICE_AREA } from '@/lib/brand';
 
 /*
  * Add a facility that isn't on the list, while assigning one to a case.
@@ -15,7 +16,7 @@ import { Facility } from '@/types/api';
 
 const FACILITY_TYPES = ['Hospital', 'Health Centre', 'Clinic', 'Dispensary', 'Nursing Home', 'Maternity'];
 // Machakos town, when the case itself has no coordinates.
-const DEFAULT_CENTER: [number, number] = [-1.5177, 37.2634];
+const DEFAULT_CENTER: [number, number] = SERVICE_AREA.center;
 
 export default function AddFacilityModal({
   near,
@@ -131,7 +132,7 @@ export default function AddFacilityModal({
             <div className="rounded-lg border border-surface-border overflow-hidden">
               <Map
                 center={center}
-                zoom={pin ? 15 : 12}
+                zoom={pin ? 15 : near ? 12 : SERVICE_AREA.zoom}
                 focusPosition={focus}
                 markers={[
                   ...(near ? [{ id: 'scene', lat: near.lat, lng: near.lng, title: 'Scene', type: 'incident' as const }] : []),

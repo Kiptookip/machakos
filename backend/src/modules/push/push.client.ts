@@ -52,7 +52,7 @@ export class FcmPushClient {
           headers: { 'apns-priority': '10' },
           payload: { aps: { sound: 'default', 'interruption-level': 'time-sensitive' } },
         },
-        // Web dashboard: Machakos icon (served by the frontend), and keep the
+        // Web dashboard: app icon (served by the frontend), and keep the
         // alert on screen until the operator acts on it. Clicks are routed by
         // frontend/public/firebase-messaging-sw.js.
         webpush: {

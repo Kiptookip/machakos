@@ -24,12 +24,11 @@ import api from '@/api/client';
 import { Facility, FacilityOwnership } from '@/types/api';
 import Map from '@/components/shared/Map';
 import LoadingState from '@/components/shared/LoadingState';
+import { SERVICE_AREA } from '@/lib/brand';
 
 const FACILITY_TYPES = ['Hospital', 'Health Centre', 'Clinic', 'Dispensary', 'Nursing Home', 'Maternity'];
 const KEPH_LEVELS = [1, 2, 3, 4, 5, 6];
 
-// Machakos Town centre
-const MACHAKOS_CENTER: [number, number] = [-1.5177, 37.2634];
 
 const kephBadge: Record<number, { bg: string; color: string }> = {
   1: { bg: 'var(--surface-2)', color: 'var(--muted)' },
@@ -175,7 +174,7 @@ function FacilitiesPage() {
     searchTimer.current = setTimeout(async () => {
       try {
         const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q + ', Machakos, Kenya')}&limit=5&addressdetails=1`
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&countrycodes=ke&limit=5&addressdetails=1`
         );
         const data = await res.json();
         setSuggestions(data ?? []);
@@ -657,8 +656,8 @@ function FacilitiesPage() {
                 {/* Map */}
                 <div className="rounded-xl overflow-hidden border" style={{ height: 240, borderColor: 'var(--border)' }}>
                   <Map
-                    center={pin ? [pin.lat, pin.lng] : MACHAKOS_CENTER}
-                    zoom={pin ? 15 : 13}
+                    center={pin ? [pin.lat, pin.lng] : SERVICE_AREA.center}
+                    zoom={pin ? 15 : SERVICE_AREA.zoom}
                     markers={pin ? [{ id: 'pin', lat: pin.lat, lng: pin.lng, title: form.name || 'Facility', type: 'facility' }] : []}
                     onLocationSelect={handleMapClick}
                     layerType="light"

@@ -14,10 +14,10 @@ import { effectiveStatus, onCaseVehicleIds, repairOnCaseStatus } from '../fleet/
  *
  * Credentials configured via .env:
  *   UFFIZIO_BASE_URL  = https://gps.kimiitelematics.com
- *   UFFIZIO_USERNAME  = machakoseoc@brighton.co.ke
+ *   UFFIZIO_USERNAME  = <your Uffizio login>
  *   UFFIZIO_PASSWORD  = Vision@123!!
  *   UFFIZIO_PROJECT_ID = 49
- *   UFFIZIO_COMPANY   = MACHAKOS DISPATCH CENTER
+ *   UFFIZIO_COMPANY   = <company name in Uffizio>
  *
  * UFFIZIO_COMPANY must match the company name Uffizio has on file for the
  * given username exactly - getTokenBaseLiveData otherwise replies with
@@ -99,7 +99,7 @@ export class TrackingService {
     this.username = app.config.UFFIZIO_USERNAME ?? '';
     this.password = app.config.UFFIZIO_PASSWORD ?? '';
     this.projectId = app.config.UFFIZIO_PROJECT_ID ?? '49';
-    this.companyName = app.config.UFFIZIO_COMPANY ?? 'MACHAKOS DISPATCH CENTER';
+    this.companyName = app.config.UFFIZIO_COMPANY ?? 'FLARE HEALTH DISPATCH CENTER';
   }
 
   // ── Token management ──────────────────────────────────────────────────────

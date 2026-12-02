@@ -13,8 +13,8 @@ import { useAuthStore } from '@/stores/authStore';
 import { useNotificationStore } from '@/stores/notificationStore';
 import { Role } from '@/types/api';
 import { ROLE_ROUTES } from '@/components/dev/DevRoleSwitcher';
-import Logo1 from '@/assets/logos/malteser.png';
-import Logo2 from '@/assets/logos/nccg.jpg';
+import { FlareWordmark } from '@/components/brand/FlareLogo';
+import { BRAND } from '@/lib/brand';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -206,11 +206,9 @@ function LoginPage() {
   return (
     <div className="login-page">
       <div className="login-card fade-up">
-        {/* Co-branded header */}
+        {/* Brand header */}
         <div className="login-cobrand">
-          <img src={Logo2} alt="Machakos County" draggable={false} style={{ height: 46, width: 'auto', objectFit: 'contain' }} />
-          <span className="login-cobrand-div" />
-          <img src={Logo1} alt="Malteser International" draggable={false} style={{ height: 38, width: 'auto', objectFit: 'contain' }} />
+          <FlareWordmark size={30} color="#17171A" subColor="#6B6B73" />
         </div>
 
         {/* Form body */}
@@ -266,7 +264,7 @@ function LoginPage() {
             <>
               <div className="login-kicker">Emergency Operations Platform</div>
               <h1 className="login-title">Login console.</h1>
-              <p className="login-sub">Machakos County emergency dispatch console.</p>
+              <p className="login-sub">{BRAND.product} dispatch console.</p>
 
               {/* Staff vs field crew tabs */}
               {SHOW_FIELD_CREW_LOGIN && (
@@ -320,7 +318,7 @@ function LoginPage() {
                         type="email"
                         autoComplete="username"
                         autoFocus
-                        placeholder="you@machakos.go.ke"
+                        placeholder="you@example.com"
                         style={errors.email ? { borderColor: 'var(--red)' } : undefined}
                       />
                       <Mail size={16} />
@@ -476,7 +474,7 @@ function LoginPage() {
         <div className="login-foot">
           <ShieldCheck size={15} />
             Authorized personnel only · All activity is logged and audited
-          <p className="login-copy">© {new Date().getFullYear()} Machakos County Government · In partnership with Malteser International</p>
+          <p className="login-copy">© {new Date().getFullYear()} {BRAND.owner} · {BRAND.product}</p>
         </div>
       </div>
     </div>

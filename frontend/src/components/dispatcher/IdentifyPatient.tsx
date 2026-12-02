@@ -144,7 +144,7 @@ function IdentifyModal({ incident, label, onClose }: { incident: Incident; label
           </label>
           <label className="col-span-2 flex flex-col gap-1">
             <span className="text-[12px] font-semibold" style={{ color: 'var(--ink-2)' }}>How were they identified?</span>
-            <textarea className="eoc-textarea" style={{ minHeight: 70 }} value={f.note} onChange={set('note')} placeholder="e.g. Sister came to Machakos Level 5 with his ID" />
+            <textarea className="eoc-textarea" style={{ minHeight: 70 }} value={f.note} onChange={set('note')} placeholder="e.g. Sister came to the hospital with his ID" />
             <span className="text-[11.5px]" style={{ color: 'var(--muted)' }}>Saved to the case audit log.</span>
           </label>
 

@@ -460,7 +460,7 @@ function PlaceOnStandbyModal({
                   </button>
                 ))}
               </div>
-              <input id="sb-title" className={field} style={fieldStyle} placeholder="e.g. Machakos Derby - Kenya Police vs Gor Mahia" value={title} onChange={(e) => setTitle(e.target.value)} />
+              <input id="sb-title" className={field} style={fieldStyle} placeholder="e.g. League match - Kenya Police vs Gor Mahia" value={title} onChange={(e) => setTitle(e.target.value)} />
             </section>
 
             {/* 3. Where & when */}
@@ -469,7 +469,7 @@ function PlaceOnStandbyModal({
                 <label htmlFor="sb-loc" className="block text-[13px] font-semibold mb-2" style={{ color: 'var(--ink)' }}>3. Location</label>
                 <div className="relative">
                   <MapPin size={15} color="var(--muted)" className="absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input id="sb-loc" className={`${field} pl-9`} style={fieldStyle} placeholder="e.g. Kenyatta Stadium, Machakos" value={location} onChange={(e) => setLocation(e.target.value)} />
+                  <input id="sb-loc" className={`${field} pl-9`} style={fieldStyle} placeholder="e.g. Nyayo Stadium, Nairobi" value={location} onChange={(e) => setLocation(e.target.value)} />
                 </div>
               </div>
               <div>

@@ -37,3 +37,5 @@ client-test/
 
 # Server secrets for the Docker deploy
 deploy/*.env
+
+.claude/

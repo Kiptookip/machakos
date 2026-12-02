@@ -70,7 +70,7 @@ const schema = {
     },
     UFFIZIO_COMPANY: {
       type: 'string',
-      default: 'MACHAKOS DISPATCH CENTER',
+      default: 'FLARE HEALTH DISPATCH CENTER',
     },
     YEASTAR_BASE_URL: {
       type: 'string',

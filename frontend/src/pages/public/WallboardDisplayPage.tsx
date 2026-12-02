@@ -11,6 +11,7 @@ import {
   CircleAlert as WarningCircle,
 } from 'lucide-react';
 import { fmtDate, fmtTime } from '@/lib/datetime';
+import { BRAND } from '@/lib/brand';
 
 /**
  * Unattended read-only wallboard for a TV in the call centre - no login.
@@ -138,7 +139,7 @@ function WallboardDisplayPage() {
           <Broadcast size={34} color="#5FD79A" />
           <div>
             <div style={{ fontSize: 28, fontWeight: 700 }}>Operations Wallboard</div>
-            <div style={{ color: 'var(--nav-muted)', fontSize: 15 }}>Nairobi EOC · live call-centre overview</div>
+            <div style={{ color: 'var(--nav-muted)', fontSize: 15 }}>{BRAND.product} · live call-centre overview</div>
           </div>
         </div>
         <LiveClock />

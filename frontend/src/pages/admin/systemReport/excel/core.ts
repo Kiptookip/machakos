@@ -1,6 +1,7 @@
 import type { Workbook, Worksheet } from 'exceljs';
 import { renderPie } from '../pieImage';
 import { labelize, toSlices, type Slice, type SystemReport } from '../types';
+import { BRAND as APP_BRAND } from '@/lib/brand';
 
 /*
  * Building blocks for the System Report workbook.
@@ -455,7 +456,7 @@ export function banner(ws: Worksheet, title: string, generatedAt: string, span: 
   const cols = Math.max(span, 8);
   ws.mergeCells(1, 1, 1, cols);
   const t = ws.getCell(1, 1);
-  t.value = `Machakos County EOC - ${title}`;
+  t.value = `${APP_BRAND.product} - ${title}`;
   t.font = { bold: true, size: 16, color: { argb: 'FFFFFFFF' } };
   t.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: BRAND } };
   t.alignment = { vertical: 'middle', indent: 1 };
@@ -551,7 +552,7 @@ export function printSetup(ws: Worksheet, titleRows?: string) {
     margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.6, header: 0.3, footer: 0.3 },
     ...(titleRows ? { printTitlesRow: titleRows } : {}),
   };
-  ws.headerFooter = { oddFooter: '&L&8Machakos County EOC&C&8&A&R&8Page &P of &N' };
+  ws.headerFooter = { oddFooter: `&L&8${APP_BRAND.product}&C&8&A&R&8Page &P of &N` };
 }
 
 /**

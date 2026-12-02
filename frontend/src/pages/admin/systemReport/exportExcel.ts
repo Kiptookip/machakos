@@ -3,6 +3,7 @@ import type { SystemReport, SystemReportDetails } from './types';
 import { finishSheet } from './excel/core';
 import * as R from './excel/registers';
 import * as A from './excel/analysis';
+import { BRAND as APP_BRAND } from '@/lib/brand';
 
 const { S } = A;
 
@@ -15,7 +16,7 @@ export async function buildSystemReportWorkbook(data: SystemReport, details: Sys
   const mod = await import('exceljs');
   const ExcelJS = ((mod as any).default ?? mod) as typeof import('exceljs');
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Machakos County EOC';
+  wb.creator = APP_BRAND.product;
   wb.title = 'EOC System Report';
   wb.created = new Date(data.generatedAt);
   wb.calcProperties = { fullCalcOnLoad: true };

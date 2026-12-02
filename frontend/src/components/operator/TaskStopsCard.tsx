@@ -154,7 +154,7 @@ function AddStopDialog({ taskId, onClose, onAdded }: { taskId: string; onClose: 
           <input
             autoFocus
             className="input"
-            placeholder="e.g. Machakos Level 5 Hospital"
+            placeholder="e.g. County Referral Hospital"
             value={name}
             onChange={(e) => setName(e.target.value)}
             disabled={add.isPending}

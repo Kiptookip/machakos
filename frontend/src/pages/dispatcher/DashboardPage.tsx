@@ -20,6 +20,7 @@ import { useVehicleTracking, LiveVehicle } from '@/hooks/useVehicleTracking';
 import VehicleDispatchPanel from '@/components/shared/VehicleDispatchPanel';
 import CrewOnAir from '@/components/dashboard/CrewOnAir';
 import { incidentPath } from '@/lib/incidentPath';
+import { BRAND, SERVICE_AREA } from '@/lib/brand';
 
 function DashboardPage() {
   const navigate = useNavigate();
@@ -114,7 +115,7 @@ function DashboardPage() {
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
         <div>
           <div className="section-title" style={{ fontSize: 20 }}>Command Dashboard</div>
-          <div className="muted" style={{ fontSize: 13.5, marginTop: 3 }}>Live operational picture · Machakos County</div>
+          <div className="muted" style={{ fontSize: 13.5, marginTop: 3 }}>Live operational picture · {BRAND.product}</div>
         </div>
         <div className="wrap-gap">
           <button className="btn btn-ghost" onClick={() => navigate('/queue')}>
@@ -194,8 +195,8 @@ function DashboardPage() {
           </div>
           <div style={{ position: 'relative', height: isMapExpanded ? '100%' : 'clamp(300px, 48vh, 520px)', flex: isMapExpanded ? 1 : undefined }}>
             <Map
-              center={[-1.52, 37.26]}
-              zoom={isMapExpanded ? 11 : 10}
+              center={SERVICE_AREA.center}
+              zoom={isMapExpanded ? SERVICE_AREA.zoom + 1 : SERVICE_AREA.zoom}
               markers={incidentMarkers}
               vehicleMarkers={liveVehicles}
               layerType={mapLayer}

@@ -26,6 +26,7 @@ import OpsMap from '@/components/shared/Map';
 import { fmtDate, fmtTime } from '@/lib/datetime';
 import { useTheme } from '@/lib/theme';
 import { MIN_MEDICS, medicCountLabel, vehicleMedics } from '@/utils/crew';
+import { BRAND, SERVICE_AREA } from '@/lib/brand';
 
 /**
  * Operations wallboard - built for the screen on the ops-room wall: one
@@ -35,7 +36,7 @@ import { MIN_MEDICS, medicCountLabel, vehicleMedics } from '@/utils/crew';
  * colour-coded tile.
  */
 
-const MACHAKOS_CENTER: [number, number] = [-1.5177, 37.2634];
+
 const TRACKER_STALE_MS = 5 * 60 * 1000; // no fix in 5 min -> "no signal"
 
 // Theme-aware palette: the --wb-* variables in index.css switch with data-theme.
@@ -298,7 +299,7 @@ function WallboardPage() {
         </span>
         <div className="min-w-0">
           <h1 className="text-[22px] font-bold leading-tight" style={{ color: C.ink }}>Operations Wallboard</h1>
-          <p className="text-[12.5px]" style={{ color: C.muted }}>Machakos County Emergency Operations Centre</p>
+          <p className="text-[12.5px]" style={{ color: C.muted }}>{BRAND.centre}</p>
         </div>
         <span
           className="ml-2 inline-flex items-center gap-2 text-[11.5px] font-bold tracking-[0.1em] px-3 py-1.5 rounded-full"
@@ -338,8 +339,8 @@ function WallboardPage() {
             {/* Keyed on theme: the map picks its colour scheme when it is created. */}
             <OpsMap
               key={theme}
-              center={MACHAKOS_CENTER}
-              zoom={11}
+              center={SERVICE_AREA.center}
+              zoom={SERVICE_AREA.zoom}
               vehicleMarkers={liveVehicles}
               layerType={theme}
               showLiveBadge

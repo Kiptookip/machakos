@@ -48,7 +48,8 @@ import CreatableCombobox from '@/components/shared/CreatableCombobox';
 import { useNotificationStore } from '@/stores/notificationStore';
 import { usePlacesAutocomplete } from '@/hooks/usePlacesAutocomplete';
 import { toNairobiInput, nairobiInputToISO } from '@/lib/datetime';
-import { inMachakos, nearestSubCounty, subCountyFromText } from '@/lib/machakosPlaces';
+import { nearestSubCounty, subCountyFromText } from '@/lib/regionPlaces';
+import { inServiceArea } from '@/lib/brand';
 import { caseTitle } from '@/lib/incidentPath';
 import type { Facility } from '@/types/api';
 
@@ -681,7 +682,7 @@ function NewIncidentWizard() {
   const hasWholeWord = (haystack: string, needle: string) =>
     new RegExp(`(^|\\s)${needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|\\s)`).test(haystack);
 
-  // Match any of the given place strings against the known Machakos sub-counties,
+  // Match any of the given place strings against the admin-maintained sub-county list,
   // strongest signal first.
   function matchSubCounty(candidates: string[]): string {
     const lowered = candidates.filter(Boolean).map(normalizePlace).filter(Boolean);
@@ -715,8 +716,8 @@ function NewIncidentWizard() {
 
   /**
    * Official sub-county for a geocoded address, strongest signal first:
-   * an official name in the address -> a known Machakos place in it (Syokimau,
-   * Tala...) -> the sub-county nearest the pin. Never an arbitrary area name:
+   * an official name in the address -> a known place in it -> the sub-county
+   * nearest the pin. Never an arbitrary area name:
    * that is how "Westlands" / "Add" ended up stored as sub-counties.
    */
   function detectSubCounty(address: Record<string, string>, lat?: number, lng?: number): string {
@@ -748,7 +749,7 @@ function NewIncidentWizard() {
     if (isReferral || name.length < 3 || name === resolvedName.current) return;
     const keepSub = subCountySource === 'MANUAL';
 
-    // 1. Instant and offline: a Machakos town / ward / estate in the text.
+    // 1. Instant and offline: a known town / ward / estate in the text.
     const fromText = subCountyFromText(name, subCounties);
     if (fromText && !keepSub) {
       set({ subCounty: fromText });
@@ -762,13 +763,13 @@ function NewIncidentWizard() {
       try {
         const res = await fetch(
           `https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&countrycodes=ke` +
-          `&viewbox=36.85,-0.75,37.85,-1.9&q=${encodeURIComponent(`${name}, Machakos County`)}`,
+          `&q=${encodeURIComponent(name)}`,
         );
         const [hit] = (await res.json()) as Array<{ lat: string; lon: string; address?: Record<string, string> }>;
         if (!hit || form.locationName.trim() !== name) return;
         const lat = parseFloat(hit.lat);
         const lng = parseFloat(hit.lon);
-        if (pinSource.current !== 'user' && inMachakos(lat, lng)) {
+        if (pinSource.current !== 'user' && inServiceArea(lat, lng)) {
           set({ lat, lng });
           pinSource.current = 'auto';
         }
@@ -796,7 +797,7 @@ function NewIncidentWizard() {
       const timer = setTimeout(async () => {
         try {
           const res  = await fetch(
-            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(form.locationName + ', Machakos, Kenya')}&limit=5&addressdetails=1`
+            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(form.locationName)}&countrycodes=ke&limit=5&addressdetails=1`
           );
           const data = await res.json();
           setSuggestions(data ?? []);
@@ -822,7 +823,7 @@ function NewIncidentWizard() {
     try {
       const details = await places.getDetails(placeId);
       // Prefer Google's own components; fall back to a reverse geocode of the
-      // coordinates (Google is unreliable for Machakos's constituencies).
+      // coordinates (Google is unreliable for Kenyan constituencies).
       let detectedSub = matchSubCounty(details.subCountyCandidates);
       if (!detectedSub) {
         setIsReverseGeocoding(true);

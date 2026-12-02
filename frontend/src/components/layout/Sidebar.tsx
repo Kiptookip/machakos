@@ -42,7 +42,8 @@ import { useActiveCalls } from '@/hooks/useActiveCalls';
 import { useIncidentQueueCount } from '@/hooks/useIncidentQueueCount';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { confirmSignOut } from '@/lib/alert';
-import SidebarLogo from '@/assets/logos/nccg.jpg';
+import { FlareMark } from '@/components/brand/FlareLogo';
+import { BRAND } from '@/lib/brand';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -277,14 +278,14 @@ function Sidebar({ collapsed: collapsedPref, onToggleCollapse, connected, drawer
 
             <div className="brand-crest">
               <div className="brand-logo">
-                <img src={SidebarLogo} draggable={false} alt="Machakos County" />
+                <FlareMark size="62%" title={BRAND.name} />
               </div>
               <span className={`brand-crest-dot${connected ? ' on' : ''}`} aria-hidden="true" />
             </div>
 
             <div className="brand-text">
-              <b>Emergency Ops</b>
-              <span className="brand-org">for Machakos County</span>
+              <b>{BRAND.name}</b>
+              <span className="brand-org">Emergency Operations</span>
             </div>
           </div>
 

@@ -1,124 +1,60 @@
 import 'dotenv/config';
+import { randomBytes } from 'node:crypto';
 import { Role, AgencyType } from '../src/generated/prisma/index.js';
 import { createPrismaClient } from '../src/lib/prisma.js';
 import bcrypt from 'bcrypt';
 
 const prisma = createPrismaClient();
 
+/**
+ * Minimal starting data for Flare Health EOC: the internal agency, one super admin and the
+ * generic ALS ambulance checklist. Sub-counties, facilities, vehicles and staff are added in
+ * the app by the admin. Safe to re-run: everything is an upsert.
+ *
+ *   SEED_ADMIN_EMAIL     (default admin@flarehub.co.ke)
+ *   SEED_ADMIN_PASSWORD  (default: a random one, printed once at the end)
+ */
 async function main() {
   console.log('🌱 Starting seed...');
 
-  // ── 1. MDC Internal Agency ──────────────────────────────────────────────────
-  const mdcAgency = await prisma.agency.upsert({
-    where: { id: 'mdc-internal-agency' },
+  // ── 1. Internal agency ──────────────────────────────────────────────────────
+  const agency = await prisma.agency.upsert({
+    where: { id: 'flare-health-internal-agency' },
     update: {},
     create: {
-      id: 'mdc-internal-agency',
-      name: 'Machakos Dispatch Center',
+      id: 'flare-health-internal-agency',
+      name: 'Flare Health Dispatch Center',
       type: AgencyType.INTERNAL,
-      location: 'Machakos, Kenya',
-      contactInfo: {
-        phone: '+254700000000',
-        email: 'eoc@mdc.go.ke',
+      location: 'Kenya',
+      contactInfo: {},
+      isActive: true,
+    },
+  });
+  console.log(`✅ Agency: ${agency.name}`);
+
+  // ── 2. Super admin ──────────────────────────────────────────────────────────
+  const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@flarehub.co.ke';
+  const givenPassword = process.env.SEED_ADMIN_PASSWORD;
+  const adminPassword = givenPassword || randomBytes(9).toString('base64url');
+
+  const existing = await prisma.user.findUnique({ where: { email: adminEmail } });
+  if (existing) {
+    console.log(`✅ Super Admin already exists: ${adminEmail} (password unchanged)`);
+  } else {
+    await prisma.user.create({
+      data: {
+        email: adminEmail,
+        passwordHash: await bcrypt.hash(adminPassword, 10),
+        name: 'System Administrator',
+        role: Role.SUPER_ADMIN,
+        agencyId: agency.id,
+        isActive: true,
       },
-      isActive: true,
-    },
-  });
-  console.log(`✅ Agency: ${mdcAgency.name}`);
-
-  // ── 2. Super Admin User ─────────────────────────────────────────────────────
-  const passwordHash = await bcrypt.hash('Admin@123!', 10);
-
-  const superAdmin = await prisma.user.upsert({
-    where: { email: 'admin@brighton.co.ke' },
-    update: {},
-    create: {
-      email: 'admin@brighton.co.ke',
-      passwordHash,
-      name: 'System Administrator',
-      phone: '+254700000001',
-      role: Role.SUPER_ADMIN,
-      agencyId: mdcAgency.id,
-      isActive: true,
-    },
-  });
-  console.log(`✅ Super Admin: ${superAdmin.email}`);
-
-  // ── 3. Sub-Counties (Machakos County's 8 official sub-counties) ────────────
-  const subCounties = [
-    'Machakos Town', 'Mavoko', 'Kathiani', 'Masinga',
-    'Matungulu', 'Mwala', 'Yatta', 'Kangundo',
-  ];
-  for (const [i, name] of subCounties.entries()) {
-    await prisma.subCounty.upsert({
-      where: { name },
-      update: {},
-      create: { name, sortOrder: i },
     });
-  }
-  console.log(`✅ Sub-Counties: ${subCounties.length} seeded`);
-
-  // ── 4. Sample Facilities (KEPH levels 3–5) ──────────────────────────────────
-  // Approximate town-centre coordinates - refine exact pins via the admin
-  // Facilities map picker once real GPS coordinates are confirmed.
-  const facilities = [
-    {
-      id: 'facility-machakos-l5',
-      name: 'Machakos Level 5 Hospital',
-      type: 'Referral Hospital',
-      kephLevel: 5,
-      subCounty: 'Machakos Town',
-      lat: -1.5171,
-      lng: 37.2637,
-    },
-    {
-      id: 'facility-mavoko',
-      name: 'Mavoko Sub-County Hospital',
-      type: 'District Hospital',
-      kephLevel: 4,
-      subCounty: 'Mavoko',
-      lat: -1.4557,
-      lng: 36.9776,
-    },
-    {
-      id: 'facility-kangundo',
-      name: 'Kangundo Sub-County Hospital',
-      type: 'District Hospital',
-      kephLevel: 4,
-      subCounty: 'Kangundo',
-      lat: -1.2833,
-      lng: 37.3667,
-    },
-    {
-      id: 'facility-kathiani',
-      name: 'Kathiani Sub-County Hospital',
-      type: 'Hospital',
-      kephLevel: 4,
-      subCounty: 'Kathiani',
-      lat: -1.5667,
-      lng: 37.2000,
-    },
-    {
-      id: 'facility-tala',
-      name: 'Tala Health Centre',
-      type: 'Health Centre',
-      kephLevel: 3,
-      subCounty: 'Matungulu',
-      lat: -1.3667,
-      lng: 37.2833,
-    },
-  ];
-
-  for (const facility of facilities) {
-    await prisma.facility.upsert({
-      where: { id: facility.id },
-      update: {},
-      create: facility,
-    });
-    console.log(`✅ Facility: ${facility.name} (KEPH ${facility.kephLevel})`);
+    console.log(`✅ Super Admin: ${adminEmail}`);
   }
 
-  // ── 5. Ambulance Checklist - ALS Ambulance Monthly Checklist inventory ─────
+  // ── 3. Ambulance Checklist - ALS Ambulance Monthly Checklist inventory ─────
   // Source: ambulance_checklist.xlsx. Each row becomes an InventoryItem, with
   // quantityStock/reorderLevel seeded to the checklist's "Required Qty" (the
   // minimum that must be on board). Vehicle-section rows are pass/fail
@@ -306,124 +242,14 @@ async function main() {
   }
   console.log(`✅ Ambulance Checklist: ${checklistItems.length} inventory items across ${new Set(checklistItems.map((i) => CHECKLIST_CATEGORY_MAP[i.category] ?? 'OTHER')).size} categories`);
 
-  // ── 6. Fleet - real vehicles from Uffizio/Kimii Telematics ─────────────────
-  // IMEIs confirmed from live Uffizio API response (getTokenBaseLiveData),
-  // company "MACHAKOS DISPATCH CENTER" (as of 2026-09-09 - the account was
-  // switched from the earlier Nairobi EOC one; see the old fleet below).
-  // The TrackingService matches by imei to write lastLat/lastLng every 65s.
-  const uffizioVehicles = [
-    { registrationNumber: '16CG137A', imei: '354002394285991' },
-    { registrationNumber: '16CG109A', imei: '354002394285850' },
-    { registrationNumber: '16CG096A', imei: '354002392670129' },
-    { registrationNumber: 'JINBEI296A', imei: '354002394286023' },
-    { registrationNumber: '16CG094A', imei: '354002392666689' },
-    { registrationNumber: '16CG295A', imei: '354002394286056' },
-    { registrationNumber: '16CG095A', imei: '354002392666606' },
-    { registrationNumber: '16CG217A', imei: '354002394285793' },
-    { registrationNumber: '16CG120A', imei: '354002392670277' },
-  ];
-
-  // Old (Nairobi-account) fleet, decommissioned when the Uffizio account
-  // switched - deactivated rather than deleted so any historical task/
-  // checkout rows referencing them stay intact. Not upserted/recreated here.
-  const decommissionedVehicles = ['GKB 848V', 'GKB 847V', '47CG036A', 'GKB 645W', 'GKB 657W', 'GKB 849V'];
-  await prisma.vehicle.updateMany({
-    where: { registrationNumber: { in: decommissionedVehicles } },
-    data: { isActive: false },
-  });
-
-  for (const v of uffizioVehicles) {
-    const created = await prisma.vehicle.upsert({
-      where: { registrationNumber: v.registrationNumber },
-      update: { imei: v.imei, isActive: true },
-      create: { registrationNumber: v.registrationNumber, imei: v.imei, agencyId: mdcAgency.id, isActive: true },
-    });
-    console.log(`✅ Vehicle: ${created.registrationNumber} (IMEI ${created.imei})`);
-  }
-
-  // KCX 123A mock placeholder removed - all vehicles are real Uffizio units above
-
-  const driver = await prisma.user.upsert({
-    where: { id: 'driver-001' },
-    update: {},
-    create: {
-      id: 'driver-001',
-      email: 'driver1@mdc.go.ke',
-      passwordHash,
-      name: 'John Driver',
-      role: Role.DRIVER,
-      agencyId: mdcAgency.id,
-      isActive: true,
-    },
-  });
-
-  const emt = await prisma.user.upsert({
-    where: { id: 'emt-001' },
-    update: {},
-    create: {
-      id: 'emt-001',
-      email: 'emt1@mdc.go.ke',
-      passwordHash,
-      name: 'Sarah EMT',
-      role: Role.EMT,
-      agencyId: mdcAgency.id,
-      isActive: true,
-    },
-  });
-
-  const nurse = await prisma.user.upsert({
-    where: { id: 'nurse-001' },
-    update: {},
-    create: {
-      id: 'nurse-001',
-      email: 'nurse1@mdc.go.ke',
-      passwordHash,
-      name: 'Mike Nurse',
-      role: Role.NURSE,
-      agencyId: mdcAgency.id,
-      isActive: true,
-    },
-  });
-  console.log(`✅ Crew created: Driver, EMT, Nurse`);
-
-  // ── 7. Frontend Developer Account ──────────────────────────────────────────
-  const erickyHash = await bcrypt.hash('12345678', 10);
-  const ericky = await prisma.user.upsert({
-    where: { email: 'ericksonmutai56@gmail.com' },
-    update: {},
-    create: {
-      email: 'ericksonmutai56@gmail.com',
-      passwordHash: erickyHash,
-      name: 'Erickson Mutai',
-      role: Role.SUPER_ADMIN,
-      agencyId: mdcAgency.id,
-      isActive: true,
-    },
-  });
-  console.log(`✅ Frontend Dev: ${ericky.email}`);
-
-  // ── 8. Joe (AFOSI Admin) ────────────────────────────────────────────────────
-  const joeHash = await bcrypt.hash('joeyflow21', 10);
-  const joe = await prisma.user.upsert({
-    where: { email: 'joe@afosi.org' },
-    update: { passwordHash: joeHash, role: Role.ADMIN, isActive: true },
-    create: {
-      email: 'joe@afosi.org',
-      passwordHash: joeHash,
-      name: 'Joe',
-      role: Role.ADMIN,
-      agencyId: mdcAgency.id,
-      isActive: true,
-    },
-  });
-  console.log(`✅ Admin: ${joe.email}`);
-
   console.log('\n🎉 Seed complete!');
-  console.log('─────────────────────────────────────');
-  console.log('Super Admin credentials:');
-  console.log('  Email:    admin@mdc.go.ke');
-  console.log('  Password: Admin@123!');
-  console.log('─────────────────────────────────────');
+  if (!existing) {
+    console.log('─────────────────────────────────────');
+    console.log('Super Admin credentials (shown once - change the password after logging in):');
+    console.log(`  Email:    ${adminEmail}`);
+    console.log(`  Password: ${givenPassword ? '(from SEED_ADMIN_PASSWORD)' : adminPassword}`);
+    console.log('─────────────────────────────────────');
+  }
 }
 
 main()

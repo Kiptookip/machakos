@@ -47,7 +47,7 @@ messaging.onBackgroundMessage((payload) => {
   // producing each alert twice - only draw data-only messages ourselves.
   if (payload.notification) return;
   const data = payload.data || {};
-  self.registration.showNotification(data.title || 'Machakos EOC', {
+  self.registration.showNotification(data.title || 'Flare Health EOC', {
     body: data.body,
     icon: ICON,
     badge: ICON,
