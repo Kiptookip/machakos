@@ -12,7 +12,7 @@ const ICON_COLOR: Record<'success' | 'error' | 'warning' | 'info' | 'question', 
   error: '#D62828',
   warning: '#B7791F',
   info: '#2563EB',
-  question: '#1B5FAC',
+  question: '#E8532A',
 };
 
 /** Toast-style popup in the top-right corner, auto-dismisses - for success/info/warning/error notices. */

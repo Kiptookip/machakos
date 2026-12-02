@@ -313,7 +313,7 @@ function GoogleCanvas({
       routeLineRef.current = new google.maps.Polyline({
         path,
         map: mapRef.current,
-        strokeColor: '#2563EB',
+        strokeColor: '#E8532A',
         strokeWeight: 5,
         strokeOpacity: 0.9,
         zIndex: 5,
@@ -449,11 +449,10 @@ function ClickHandler({ onLocationSelect }: { onLocationSelect: (lat: number, ln
   return null;
 }
 
-const TILE_URLS = {
-  light:  'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-  dark:   'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-  street: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-};
+// Key-free OpenStreetMap tiles for every style (CARTO basemaps now need an API key).
+// "light" and "dark" are the same tiles restyled with a CSS filter (see .map-tiles-* in index.css).
+const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_URLS = { light: OSM_TILES, dark: OSM_TILES, street: OSM_TILES };
 
 interface LeafletCanvasProps {
   center: [number, number];
@@ -480,8 +479,11 @@ function LeafletCanvas({
       style={{ height: '100%', width: '100%', zIndex: 0 }}
     >
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        key={layerType}
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url={TILE_URLS[layerType]}
+        maxZoom={19}
+        className={`map-tiles-${layerType}`}
       />
       <MapUpdater lat={center[0]} lng={center[1]} zoom={zoom} />
       <FlyToController target={flyTarget} />
@@ -489,7 +491,7 @@ function LeafletCanvas({
       {onLocationSelect && <ClickHandler onLocationSelect={onLocationSelect} />}
 
       {routePath && routePath.length > 1 && (
-        <Polyline positions={routePath} pathOptions={{ color: '#2563EB', weight: 5, opacity: 0.9 }} />
+        <Polyline positions={routePath} pathOptions={{ color: '#E8532A', weight: 5, opacity: 0.9 }} />
       )}
 
       {markers.map(m => (

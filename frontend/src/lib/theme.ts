@@ -13,7 +13,7 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 export type Accent = 'default' | 'mono' | 'green' | 'purple' | 'orange' | 'rose' | 'teal' | 'flash';
 
 export const ACCENTS: { id: Accent; label: string; swatch: string }[] = [
-  { id: 'default', label: 'County', swatch: '#1B5FAC' },
+  { id: 'default', label: 'Flare', swatch: '#E8532A' },
   { id: 'mono', label: 'Mono', swatch: 'linear-gradient(135deg, #15211B 50%, #FFFFFF 50%)' },
   { id: 'green', label: 'Green', swatch: '#15803D' },
   { id: 'teal', label: 'Teal', swatch: '#0F766E' },
