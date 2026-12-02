@@ -104,7 +104,7 @@ export default function AddFacilityModal({
               autoFocus
               className={field}
               value={name}
-              placeholder={places.available ? 'Start typing to search Google Maps…' : 'e.g. Kangundo Level 4 Hospital'}
+              placeholder={places.available ? 'Start typing to search Google Maps…' : 'e.g. County Referral Hospital'}
               onChange={e => {
                 setName(e.target.value);
                 if (places.available) { places.search(e.target.value); setShowSuggestions(true); }

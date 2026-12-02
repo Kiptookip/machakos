@@ -14,7 +14,7 @@ export interface PlaceDetails {
   subCountyCandidates: string[];
 }
 
-// Google address-component types that can carry a Nairobi sub-county/constituency.
+// Google address-component types that can carry a sub-county / constituency.
 const SUBCOUNTY_TYPES = new Set([
   'administrative_area_level_2',
   'administrative_area_level_3',
@@ -26,88 +26,91 @@ const SUBCOUNTY_TYPES = new Set([
   'neighborhood',
 ]);
 
+/**
+ * Google address autocomplete on the Places API (New): AutocompleteSuggestion for the
+ * suggestions, Place.fetchFields for the picked place. The legacy AutocompleteService /
+ * PlacesService cannot be enabled on Google Cloud projects created since March 2025.
+ *
+ * `available` turns false if Google refuses a request (API not enabled, billing off, key
+ * restricted), so callers fall back to OpenStreetMap instead of showing nothing.
+ */
 export function usePlacesAutocomplete(countryCode = 'ke') {
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const serviceRef = useRef<google.maps.places.AutocompleteService | null>(null);
-  const geocoderRef = useRef<google.maps.Geocoder | null>(null);
-  const placesServiceRef = useRef<google.maps.places.PlacesService | null>(null);
+  const [available, setAvailable] = useState(mapsReady);
+  const libRef = useRef<google.maps.PlacesLibrary | null>(null);
+  // One session token per search -> pick, so Google bills the pair as a single session.
+  const tokenRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
+  // Predictions of the latest search, so a pick resolves through its own session.
+  const predictionsRef = useRef(new Map<string, google.maps.places.PlacePrediction>());
+  // Only the newest request may update the list (typing fires one per keystroke).
+  const requestRef = useRef(0);
 
   useEffect(() => {
     if (!mapsReady) return;
     loadMapsLibrary('places')
-      .then(() => {
-        serviceRef.current = new google.maps.places.AutocompleteService();
-        geocoderRef.current = new google.maps.Geocoder();
-        // PlacesService requires a DOM node or map - a detached div works fine,
-        // it's never attached to the page.
-        placesServiceRef.current = new google.maps.places.PlacesService(document.createElement('div'));
-      })
-      .catch(() => {});
+      .then((lib) => { libRef.current = lib as google.maps.PlacesLibrary; })
+      .catch(() => setAvailable(false));
   }, []);
 
   const search = useCallback(
-    (input: string) => {
-      if (!input || input.length < 3 || !serviceRef.current) {
+    async (input: string) => {
+      const lib = libRef.current;
+      if (!input || input.length < 3 || !lib) {
         setSuggestions([]);
         return;
       }
+      const req = ++requestRef.current;
+      tokenRef.current ??= new lib.AutocompleteSessionToken();
       setIsLoading(true);
-      serviceRef.current.getPlacePredictions(
-        {
+      try {
+        const { suggestions: found } = await lib.AutocompleteSuggestion.fetchAutocompleteSuggestions({
           input,
-          componentRestrictions: { country: countryCode },
-          types: ['geocode', 'establishment'],
-        },
-        (predictions, status) => {
-          setIsLoading(false);
-          if (status === google.maps.places.PlacesServiceStatus.OK && predictions) {
-            setSuggestions(
-              predictions.map(p => ({ placeId: p.place_id, description: p.description }))
-            );
-          } else {
-            setSuggestions([]);
-          }
-        }
-      );
+          includedRegionCodes: [countryCode],
+          sessionToken: tokenRef.current,
+        });
+        if (req !== requestRef.current) return;
+        const preds = found.map((s) => s.placePrediction).filter((p): p is google.maps.places.PlacePrediction => !!p);
+        predictionsRef.current = new Map(preds.map((p) => [p.placeId, p]));
+        setSuggestions(preds.map((p) => ({ placeId: p.placeId, description: p.text.toString() })));
+      } catch (err) {
+        if (req !== requestRef.current) return;
+        setSuggestions([]);
+        console.warn('Google Places autocomplete unavailable, falling back to OpenStreetMap:', err);
+        setAvailable(false);
+      } finally {
+        if (req === requestRef.current) setIsLoading(false);
+      }
     },
-    [countryCode]
+    [countryCode],
   );
 
-  const getDetails = useCallback((placeId: string): Promise<PlaceDetails> => {
-    return new Promise((resolve, reject) => {
-      // NOTE: this intentionally uses PlacesService.getDetails, not
-      // Geocoder.geocode({ placeId }). The Geocoding API's reverse lookup for a
-      // placeId often resolves to the nearest street address rather than the
-      // establishment itself (e.g. picking "Kayole 2 Sub County Hospital" could
-      // silently resolve to "Masimba Road" instead) - Places is the correct,
-      // reliable API for turning an Autocomplete prediction back into the exact
-      // place the user selected.
-      if (!placesServiceRef.current) { reject(new Error('Places service not ready')); return; }
-      placesServiceRef.current.getDetails(
-        { placeId, fields: ['name', 'formatted_address', 'geometry', 'address_components'] },
-        (place, status) => {
-          if (status === google.maps.places.PlacesServiceStatus.OK && place?.geometry?.location) {
-            const subCountyCandidates = (place.address_components ?? [])
-              .filter(c => c.types.some(t => SUBCOUNTY_TYPES.has(t)))
-              .map(c => c.long_name);
-            resolve({
-              lat: place.geometry.location.lat(),
-              lng: place.geometry.location.lng(),
-              // Prefer the place's own name (what the watcher actually clicked);
-              // fall back to the formatted address only if Places has no name.
-              name: place.name || (place.formatted_address ?? '').split(',').slice(0, 2).join(',').trim(),
-              subCountyCandidates,
-            });
-          } else {
-            reject(new Error('Place details lookup failed'));
-          }
-        },
-      );
-    });
+  const getDetails = useCallback(async (placeId: string): Promise<PlaceDetails> => {
+    // Place details, not a Geocoding lookup of the placeId: geocoding often resolves an
+    // establishment to the nearest street address (e.g. "Kayole 2 Sub County Hospital" ->
+    // "Masimba Road"); Places returns the exact place the user picked.
+    const lib = libRef.current;
+    if (!lib) throw new Error('Places library not ready');
+    const prediction = predictionsRef.current.get(placeId);
+    const place = prediction ? prediction.toPlace() : new lib.Place({ id: placeId });
+    tokenRef.current = null; // the pick ends this session
+    await place.fetchFields({ fields: ['displayName', 'formattedAddress', 'location', 'addressComponents'] });
+    if (!place.location) throw new Error('Place details lookup failed');
+    const subCountyCandidates = (place.addressComponents ?? [])
+      .filter((c) => c.types.some((t) => SUBCOUNTY_TYPES.has(t)))
+      .map((c) => c.longText ?? '')
+      .filter(Boolean);
+    return {
+      lat: place.location.lat(),
+      lng: place.location.lng(),
+      // Prefer the place's own name (what the watcher actually clicked); fall back to
+      // the formatted address only if Places has no name.
+      name: place.displayName || (place.formattedAddress ?? '').split(',').slice(0, 2).join(',').trim(),
+      subCountyCandidates,
+    };
   }, []);
 
   const clear = useCallback(() => setSuggestions([]), []);
 
-  return { suggestions, isLoading, search, getDetails, clear, available: mapsReady };
+  return { suggestions, isLoading, search, getDetails, clear, available };
 }
