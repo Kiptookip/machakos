@@ -13,6 +13,11 @@ for f in db.env api.env; do
 done
 
 docker compose pull api web
+# Point :latest at what is about to run, so manual `docker compose run api ...`
+# (seed, admin scripts) uses the same code as the live container.
+for app in api web; do
+  docker tag "ghcr.io/kiptookip/machakos-$app:$IMAGE_TAG" "ghcr.io/kiptookip/machakos-$app:latest"
+done
 docker compose up -d --remove-orphans   # api runs `prisma migrate deploy` on start
 docker compose ps
 
